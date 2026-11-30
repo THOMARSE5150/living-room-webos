@@ -64,3 +64,11 @@ test('the 9Now tile opens LG setup, never a Hubbl HDMI switch',()=>{
  assert.deepEqual(call,['com.webos.app.discovery',null,'LG Content Store','9Now']);
  assert.match(src,/if\(nativeNine\)nineSetup\(\);else hubblGuide/);
 });
+test('catalogue shows watched and hidden titles independently of recommendations',()=>{
+ const ctx={titles:[{title:'Watchmen',kind:'show',year:'2019',tags:['crime']},{title:'Beta',kind:'movie',tags:[]},{title:'Alpha',kind:'movie',tags:[]}],flags:{watchmen:'watched',beta:'hidden'},key:x=>x.toLowerCase()};
+ vm.createContext(ctx);
+ vm.runInContext(src.slice(src.indexOf('var browseQueries='),src.indexOf('function renderBrowse(')),ctx);
+ assert.deepEqual(Array.from(ctx.catalogue('movie',''),x=>x.t.title),['Alpha','Beta']);
+ assert.deepEqual(Array.from(ctx.catalogue('show','watch 2019'),x=>x.t.title),['Watchmen']);
+ assert.equal(ctx.catalogue('movie','watch').length,0);
+});

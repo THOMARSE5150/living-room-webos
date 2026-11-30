@@ -47,6 +47,44 @@ function rank(){
  }).filter(function(x){var k=key(x.t.title);return !seen[k] && flags[k]!=='hidden';})
  .sort(function(a,b){return b.score-a.score||a.i-b.i;});
 }
+var browseQueries={movie:'',show:'',all:''};
+function catalogue(kind,query){
+ var terms=key(query||'').split(' ').filter(Boolean);
+ return titles.map(function(t,i){return {t:t,i:i};}).filter(function(x){
+  var t=x.t, text=key(t.title+' '+(t.year||'')+' '+(t.tags||[]).join(' '));
+  return (!kind||kind==='all'||kind===t.kind)&&terms.every(function(term){return text.indexOf(term)!==-1;});
+ }).sort(function(a,b){return a.t.title.localeCompare(b.t.title);});
+}
+function renderBrowse(head,list,mode){
+ var root=section('browse-tools',head), field=el('input','catalog-search');
+ field.type='search';field.placeholder='Search titles';field.maxLength=80;field.setAttribute('aria-label','Search catalogue titles');
+ field.value=browseQueries[mode]||'';
+ var online=el('button','browse-online','Browse Australian listings');online.type='button';
+ var empty=el('p','browse-empty');empty.setAttribute('role','status');
+ root.appendChild(field);root.appendChild(online);head.appendChild(empty);
+ function refresh(){
+  list.textContent='';browseQueries[mode]=field.value;
+  var found=catalogue(mode,field.value);
+  found.forEach(function(x){
+   var t=x.t,k=key(t.title),flag=flags[k],label=flag==='watched'?'Watched':flag==='saved'?'Watchlist':'';
+   var card=tile(list,'catalog-'+x.i,'catalog-card',t.year||kind(t),t.title,label,function(){details(x);});
+   if(!Object.prototype.hasOwnProperty.call(artByTitle,k))card.className+=' art-tone-'+(x.i%6);
+  });
+  empty.textContent=found.length?'':field.value.trim()?'No matches on this TV. Try Australian listings.':'Nothing here yet.';
+  online.textContent=field.value.trim()?'Search Australian listings':'Browse Australian listings';
+ }
+ online.onclick=function(){
+  var q=field.value.trim(),url='https://www.justwatch.com/au/'+(q?'search?q='+encodeURIComponent(q):mode==='movie'?'movies':mode==='show'?'tv-shows':'');
+  openWatch(url);
+ };
+ field.oninput=refresh;
+ field.onkeydown=function(e){
+  var code=e.keyCode||e.which;
+  if(code===13||code===40){e.preventDefault();e.stopPropagation();(list.querySelector('button')||online).focus();}
+  if(code===27||code===461){e.preventDefault();e.stopPropagation();(list.querySelector('button')||online).focus();}
+ };
+ refresh();
+}
 function el(tag,className,label){var x=document.createElement(tag);if(className)x.className=className;if(label)x.textContent=label;return x;}
 function section(className,parent){var n=el('div',className);parent.appendChild(n);return n;}
 var artByTitle={};
@@ -73,7 +111,7 @@ function openWatch(url){
    window.location.assign(url);
    return;
  }
- var note=$('watch-note'), settled=false;
+ var note=detailOpen?$('watch-note'):stat, settled=false;
  note.textContent='Opening in the LG browser…';
  function success(){settled=true;note.textContent='Opened the LG browser. For playback, use the provider’s app if its website won’t play here.';}
  function failure(){settled=true;note.textContent='Couldn’t open the LG browser. Search this title in the streaming app on your TV or Hubbl.';}
@@ -343,7 +381,7 @@ function render(next,focus){
  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){
   if(b.getAttribute('data-view')===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- var picks=rank(), watched=history(), saved=picks.filter(function(x){return flags[key(x.t.title)]==='saved';});
+ var picks=rank(), watched=history(), saved=catalogue('all','').filter(function(x){return flags[key(x.t.title)]==='saved';});
  if(view==='home'){
    var launchRow=section('launch-row visual-launch',surface);
    homeShortcut(launchRow,'free','Free TV','▣',function(){navigate('free',true);});
@@ -378,18 +416,20 @@ function render(next,focus){
    var name={movie:'Movies',show:'TV shows',history:'Watched',saved:'Watchlist',all:'Movies & TV shows'}[view];
    head.appendChild(el('h2','',name));
    var imported=(window.LIVING_ROOM_HISTORY||[]).length;
-   head.appendChild(el('p','',view==='history'?(imported?'Imported and manually recorded titles. Not a live feed.':'Titles you’ve marked here. Streaming history isn’t connected.'):view==='saved'?'Titles you’ve saved for another night.':'Picks based on the viewing history available here.'));
+   head.appendChild(el('p','',view==='history'?(imported?'Imported and manually recorded titles. Not a live feed.':'Titles you’ve marked here. Streaming history isn’t connected.'):view==='saved'?'Titles you’ve saved for another night.':'Browse the TV catalogue, or look up more Australian titles.'));
    var list=section('list',panel);
    if(view==='history'){
      watched.forEach(function(t,i){tile(list,'h-'+i,'',kind(t)||'Watched',t.title,t.source||'',function(){show(t.title,kind(t)||'Watched','Recorded in: '+(t.source||'Watch history')+(t.date?'\nDate as exported: '+t.date:''),[],null,true);});});
-   } else {
-     (view==='saved'?saved:picks.filter(function(x){return view==='all'||x.t.kind===view;})).forEach(function(x){
-       tile(list,'pick-'+x.i,'',kind(x.t),x.t.title,x.best?'Because you watched '+x.best:'',function(){details(x);});
+   } else if(view==='saved'){
+     saved.forEach(function(x){
+       tile(list,'pick-'+x.i,'',kind(x.t),x.t.title,'',function(){details(x);});
      });
      if(!list.children.length)head.appendChild(el('p','','Nothing here yet.'));
+   } else {
+     renderBrowse(head,list,view);
    }
  }
- if(focus){(surface.querySelector('button')||$('tabs').querySelector('[aria-current]')||$('tabs').querySelector('button')).focus();}
+ if(focus){(surface.querySelector('.list .tile')||surface.querySelector('button')||$('tabs').querySelector('[aria-current]')||$('tabs').querySelector('button')).focus();}
 }
 function navigate(next,focus){
  var fromDetails=detailOpen;
@@ -402,7 +442,7 @@ function navigate(next,focus){
 }
 Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){if(b.hasAttribute('data-view'))b.onclick=function(){navigate(b.getAttribute('data-view'),true);};});
 function move(code){
- var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#details button':'header button,#surface button'));
+ var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#details button':'header button,#surface button,#surface input'));
  buttons=buttons.filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&r.width>0&&r.height>0;});
  var active=document.activeElement;
  if(buttons.indexOf(active)<0){if(buttons[0])buttons[0].focus();return;}
