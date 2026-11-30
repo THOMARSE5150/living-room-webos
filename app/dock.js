@@ -39,7 +39,7 @@ function rank(){
  return titles.map(function(t,i){
    var best=null, high=0, score=0;
    watched.forEach(function(w){
-     var n=t.tags.reduce(function(s,x){return s+(w.tags.indexOf(x)<0?0:x==='gotham'?3:1);},0);
+     var n=t.tags.reduce(function(s,x){return s+(w.tags.indexOf(x)<0?0:1);},0);
      score+=n;
      if(n>high){high=n;best=w.title;}
    });
@@ -80,22 +80,6 @@ function openWatch(url){
  window.setTimeout(function(){if(!settled)failure();},4500);
  try{api.launch({id:api.APP.BROWSER,params:{target:url},onSuccess:success,onFailure:failure});}
  catch(_){failure();}
-}
-function openNative(id,target,nativeNote,provider){
- var api=window.webOSDev, note=$('watch-note'), done=false;
- if(!window.PalmSystem || !api || !api.APP){
-  note.textContent='This button opens the installed app on the LG TV.';
-  return;
- }
- note.textContent='Opening in '+provider+'…';
- function failure(){
-  if(done)return;
-  done=true;note.textContent='Couldn’t open the app from here. Press Home on the LG remote, then open '+provider+' and search for this title.';
- }
- window.setTimeout(failure,4500);
- try{
-  api.launch({id:id,params:{contentTarget:target},onSuccess:function(){done=true;note.textContent=nativeNote;},onFailure:failure});
- }catch(_){failure();}
 }
 function watchOptions(title){
  var item=titles.filter(function(row){return key(row.title)===key(title);})[0];
