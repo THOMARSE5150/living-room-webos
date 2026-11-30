@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.env.*
+*.ipk
+*.pem
+*.key
+node_modules/
+out/
+app/watchdata.local.js
+app/vendor/*.js

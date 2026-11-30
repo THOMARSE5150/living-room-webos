@@ -1,0 +1,14 @@
+{
+  "id": "io.github.livingroom.webos",
+  "version": "0.7.0",
+  "vendor": "Living Room contributors",
+  "type": "web",
+  "main": "index.html",
+  "title": "Living Room",
+  "icon": "icon.png",
+  "requiredACG": [
+    "application.launcher"
+  ],
+  "handlesRelaunch": true,
+  "disableBackHistoryAPI": false
+}
