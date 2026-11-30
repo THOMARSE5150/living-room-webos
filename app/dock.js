@@ -310,6 +310,13 @@ function hubblGuide(broadcaster){
  if(hubblInput)actions.push({label:'Change HDMI',run:function(){configureHubbl(broadcaster?name:null);}});
  show(name,'Free TV',body,actions,null,false);
 }
+function nineSetup(){
+ show('9Now','On your LG TV','Install the official 9Now app once to use it without Hubbl. In the LG Content Store, select Search, type 9Now, then choose Install or Launch. Living Room won’t switch HDMI for this tile.',[
+  {label:'Open LG Content Store',primary:true,run:function(){
+    openProviderApp('com.webos.app.discovery',null,'LG Content Store','9Now');
+  }}
+ ],null,false);
+}
 var sources=[
  ['hubbl','Hubbl','<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 22h8m-4-4v4"/>'],
  ['xbox','Xbox','<path d="M8 9c-3 0-4 2-5 5l-1 3c0 4 3 4 5 2l2-2h6l2 2c2 2 5 2 5-2l-1-3c-1-3-2-5-5-5zM6 13h4m-2-2v4m8-3h.1m2 3h.1"/>'],
@@ -356,7 +363,7 @@ function render(next,focus){
    freeHead.appendChild(el('p','','Live and catch-up over the internet. No aerial needed.'));
    var freeGrid=section('list',free);
    tile(freeGrid,'guide','','Live channels','Hubbl TV Guide','How to find live channels',function(){hubblGuide();});
-   freeChannels.forEach(function(c){tile(freeGrid,c[0],'','Via Hubbl',c[1],'How to open on Hubbl',function(){hubblGuide(c);});});
+   freeChannels.forEach(function(c){var nativeNine=c[0]==='nine';tile(freeGrid,c[0],'',nativeNine?'LG TV':'Via Hubbl',c[1],nativeNine?'Set up 9Now on this TV':'How to open on Hubbl',function(){if(nativeNine)nineSetup();else hubblGuide(c);});});
  } else if(view==='apps'){
    var apps=section('catalog',surface), appHead=section('heading',apps);
    appHead.appendChild(el('h2','','TV & streaming apps'));

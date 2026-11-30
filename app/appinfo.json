@@ -1,6 +1,6 @@
 {
   "id": "io.github.livingroom.webos",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "vendor": "Living Room contributors",
   "type": "web",
   "main": "index.html",

@@ -55,3 +55,12 @@ test('subscription state never turns a purchase into an included title',()=>{
  assert.equal(ctx.subscribed('prime'),true);
  assert.equal(ctx.subscribed('maxprime'),false);
 });
+test('the 9Now tile opens LG setup, never a Hubbl HDMI switch',()=>{
+ let options, call;
+ const ctx={show(title,meta,copy,opts){assert.equal(title,'9Now');options=opts;},openProviderApp(...args){call=args;}};
+ vm.createContext(ctx);
+ vm.runInContext(src.slice(src.indexOf('function nineSetup('),src.indexOf('var sources=')),ctx);
+ ctx.nineSetup();options[0].run();
+ assert.deepEqual(call,['com.webos.app.discovery',null,'LG Content Store','9Now']);
+ assert.match(src,/if\(nativeNine\)nineSetup\(\);else hubblGuide/);
+});
