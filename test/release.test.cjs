@@ -23,13 +23,16 @@ test('every broadcaster names its own Hubbl step and makes only an HDMI request'
   ctx.hubblGuide(entry);
   const [title,,copy,actions]=dialogs.pop();
   assert.equal(title,names[i]);
+  assert.equal(actions.some(x=>x.primary),false);
   assert.ok(copy.includes('choose '+names[i]+' under Apps & Inputs'));
   if(i===0){
    assert.equal(actions[0].label,'Set Hubbl HDMI');
    actions[0].run();
-   dialogs.pop()[3].find(x=>x.label==='HDMI 3').run();
+   dialogs.pop()[3].find(x=>x.label==='Save HDMI 3').run();
+   assert.deepEqual(calls,[]);
+   dialogs.pop()[3][0].run();
   } else {
-   assert.equal(actions[0].label,'Switch HDMI to Hubbl');
+   assert.equal(actions[0].label,'Switch to HDMI 3 (Hubbl)');
    actions[0].run();
   }
   assert.equal(note.textContent,'On Hubbl, press Home and choose '+names[i]+' under Apps & Inputs.');

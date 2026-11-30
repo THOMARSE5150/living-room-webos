@@ -285,7 +285,7 @@ var hubblInput=null;
 try{var savedInput=localStorage.getItem('living-room-hubbl-hdmi');if(/^[1-4]$/.test(savedInput||''))hubblInput=savedInput;}catch(_){}
 function switchHubbl(broadcaster){
  var api=window.webOSDev;
- if(!hubblInput){configureHubbl(broadcaster);return;}
+ if(!hubblInput)return;
  if(!window.PalmSystem||!api||!api.APP){(detailOpen?$('watch-note'):stat).textContent='HDMI '+hubblInput+' selected. Switching inputs works on the LG TV.';return;}
  var currentNote=detailOpen?$('watch-note'):stat, completed=false;
  currentNote.textContent='Switching to Hubbl on HDMI '+hubblInput+'…';
@@ -298,7 +298,7 @@ function rememberInput(n){hubblInput=n;try{localStorage.setItem('living-room-hub
 function configureHubbl(broadcaster){
  if(detailOpen){restore();}
  show('Hubbl input','One-time setup','Which HDMI port is the Hubbl box plugged into? Check the label on the back of the TV or open Inputs on the LG remote. Pick only the matching port.', ['1','2','3','4'].map(function(n){
-  return {label:'HDMI '+n,run:function(){rememberInput(n);switchHubbl(broadcaster);}};
+  return {label:'Save HDMI '+n,run:function(){rememberInput(n);restore();hubblGuide(broadcaster?[null,broadcaster]:null);}};
  }));
 }
 function hubblGuide(broadcaster){
@@ -306,7 +306,7 @@ function hubblGuide(broadcaster){
  var body=broadcaster
   ?'Switching to Hubbl may show the last app you used. To open '+name+', press Home on the Hubbl remote, then choose '+name+' under Apps & Inputs.'
   :'Switch to Hubbl, then open TV Guide for live channels. No aerial needed.';
- var actions=[{label:hubblInput?'Switch HDMI to Hubbl':'Set Hubbl HDMI',run:function(){switchHubbl(broadcaster?name:null);},primary:true}];
+ var actions=[{label:hubblInput?'Switch to HDMI '+hubblInput+' (Hubbl)':'Set Hubbl HDMI',run:function(){if(hubblInput)switchHubbl(broadcaster?name:null);else configureHubbl(broadcaster?name:null);}}];
  if(hubblInput)actions.push({label:'Change HDMI',run:function(){configureHubbl(broadcaster?name:null);}});
  show(name,'Free TV',body,actions,null,false);
 }
@@ -316,7 +316,7 @@ var sources=[
  ['web','Web','<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>']
 ];
 function sourceAction(mode){
- if(mode==='hubbl'){if(hubblInput)switchHubbl();else hubblGuide();return;}
+ if(mode==='hubbl'){hubblGuide();return;}
  if(mode==='xbox'){
    show(mode==='hubbl'?'Hubbl':'Xbox','HDMI input',mode==='hubbl'?'Choose Hubbl’s HDMI input on the LG remote. If you assigned Hubbl to Quick Access 1, hold 1. If Hubbl stays asleep, use its remote to wake it.':'Choose Xbox’s HDMI input on the LG remote. If you assigned Xbox to Quick Access 2, hold 2.',[]);
  } else {
@@ -395,8 +395,8 @@ function navigate(next,focus){
 }
 Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){if(b.hasAttribute('data-view'))b.onclick=function(){navigate(b.getAttribute('data-view'),true);};});
 function move(code){
- var scope=detailOpen?detailScreen:document;
- var buttons=Array.prototype.slice.call(scope.querySelectorAll(detailOpen?'button':'header button,#surface button'));
+ var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#details button':'header button,#surface button'));
+ buttons=buttons.filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&r.width>0&&r.height>0;});
  var active=document.activeElement;
  if(buttons.indexOf(active)<0){if(buttons[0])buttons[0].focus();return;}
  var r=active.getBoundingClientRect(), ax=(r.left+r.right)/2, ay=(r.top+r.bottom)/2;
@@ -414,11 +414,19 @@ function move(code){
  });
  if(best)best.focus();
 }
+var lastOkAt=0;
+function goLivingHome(){
+ if(watchPane)leaveProviderPane(true);
+ restore();historyEntry=false;providerReturnFocus=null;
+ try{window.history.replaceState({livingRoomView:'home'},'');}catch(_){}
+ render('home',true);
+}
+$('brand-home').onclick=goLivingHome;
 document.addEventListener('keydown',function(e){
  var code=e.keyCode||e.which;
  if(code>=37&&code<=40){e.preventDefault();move(code);}
  else if(detailOpen&&(code===461||code===27)){e.preventDefault();close();}
- else if(!detailOpen&&view!=='home'&&(code===461||code===27)){e.preventDefault();if(window.history.state&&window.history.state.livingRoomView)window.history.back();else render('home',true);}
+ else if(!detailOpen&&(code===461||code===27)){e.preventDefault();if(view!=='home')goLivingHome();else stat.textContent='You’re on Living Room Home. To leave, press the LG Home button.';}
  else if(detailOpen && code===9){
   e.preventDefault();
   var bs=Array.prototype.slice.call(detailScreen.querySelectorAll('button'));
@@ -427,7 +435,8 @@ document.addEventListener('keydown',function(e){
  }
  else if(code===13 && window.PalmSystem && document.activeElement && document.activeElement.tagName==='BUTTON'){
   e.preventDefault();
-  if(!e.repeat)document.activeElement.click();
+  var t=Date.now();
+  if(!e.repeat&&t-lastOkAt>320){lastOkAt=t;document.activeElement.click();}
  }
 });
 document.addEventListener('webOSRelaunch',function(){

@@ -148,3 +148,8 @@ footer{display:flex;justify-content:space-between;align-items:center;padding-top
 #surface>.visual-picks{flex:1}
 .visual-picks h2{font-size:3.5vh}
 [data-theme=dark] body{background:radial-gradient(ellipse at 90% 10%,#243453 0,transparent 64%),linear-gradient(155deg,#131c2c,#202239)}
+
+/* Keep Living Room Home in the remote focus order on every screen. */
+.wordmark{background:transparent;border:0;border-radius:1.6vh;text-align:left;padding:.45vh .45vw;white-space:nowrap}
+.wordmark:focus{box-shadow:0 0 0 3px #83d4ff}
+.brand-text{font:normal 4.8vh/1 Georgia,serif;letter-spacing:-.045em}
