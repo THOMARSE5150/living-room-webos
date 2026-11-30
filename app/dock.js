@@ -430,17 +430,9 @@ function render(next,focus){
  });
  var picks=rank(), watched=history(), saved=catalogue('all','').filter(function(x){return flags[key(x.t.title)]==='saved';});
  if(view==='home'){
-   var launchRow=section('launch-row visual-launch',surface);
-   homeShortcut(launchRow,'free','Free-to-air',function(){navigate('free',true);});
-   homeShortcut(launchRow,'hubbl','Hubbl',function(){sourceAction('hubbl');});
-   tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],function(){launchTvApp(a);});});
-   homeShortcut(launchRow,'all-apps','Apps',function(){navigate('apps',true);});
    var upper=section('upper visual-hero visual-bento',surface), best=picks[0];
    var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
    f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
-   var supporting=section('visual-support',upper);
-   picks.slice(1,3).forEach(function(x){tile(supporting,'pick-'+x.i,'panel',kind(x.t),x.t.title,'',function(){details(x);});});
-
  } else if(view==='free'){
    var free=section('catalog',surface), freeHead=section('heading',free);
    freeHead.appendChild(el('h2','','Free TV'));
@@ -451,12 +443,12 @@ function render(next,focus){
  } else if(view==='apps'){
    var apps=section('catalog',surface), appHead=section('heading',apps);
    appHead.appendChild(el('h2','','TV & streaming apps'));
-   appHead.appendChild(el('p','','Choose an app to open it directly on your LG.'));
+   var launchRow=section('launch-row visual-launch',apps);
+   homeShortcut(launchRow,'hubbl','Hubbl',function(){sourceAction('hubbl');});
+   tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],function(){launchTvApp(a);});});
    var appGrid=section('list',apps);
-   tile(appGrid,'free','','','Free TV','Live & catch-up',function(){navigate('free',true);});
-   tvApps.forEach(function(a){tile(appGrid,a[0],'','',a[1],a[3],function(){launchTvApp(a);});});
    tile(appGrid,'subscriptions','','','My subscriptions','Mark the services you have',function(){show('My subscriptions','Living Room','',[],null,false);openProviderPane(null);});
-   sources.forEach(function(a){tile(appGrid,a[0],'','',a[1],a[0]==='web'?'Open LG browser':'HDMI input',function(){sourceAction(a[0]);});});
+   sources.filter(function(a){return a[0]!=='hubbl';}).forEach(function(a){tile(appGrid,a[0],'','',a[1],a[0]==='web'?'Open LG browser':'HDMI input',function(){sourceAction(a[0]);});});
  } else {
    var panel=section('catalog',surface), head=section('heading',panel);
    var name={movie:'Movies',show:'TV shows',history:'Watched',saved:'Watchlist',all:'Movies & TV shows'}[view];
@@ -475,7 +467,7 @@ function render(next,focus){
      renderBrowse(head,list,view);
    }
  }
- if(focus){(surface.querySelector('.list .tile')||surface.querySelector('button')||$('tabs').querySelector('[aria-current]')||$('tabs').querySelector('button')).focus();}
+ if(focus){(view==='home'?$('tabs').querySelector('[aria-current]'):(surface.querySelector('.launch-row button')||surface.querySelector('.list .tile')||surface.querySelector('button')||$('tabs').querySelector('[aria-current]'))).focus();}
 }
 function navigate(next,focus){
  var fromDetails=detailOpen;
@@ -491,6 +483,8 @@ function move(code){
  var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#tabs button,#details button':'header button,#tabs button,#surface button,#surface input'));
  buttons=buttons.filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&r.width>0&&r.height>0;});
  var active=document.activeElement;
+ if(!detailOpen&&view==='home'&&code===40&&active.classList.contains('featured')){$('tabs').querySelector('[aria-current]').focus();return;}
+ if(!detailOpen&&view==='home'&&code===38&&$('tabs').contains(active)){var feature=surface.querySelector('.featured');if(feature){feature.focus();return;}}
  if(buttons.indexOf(active)<0){if(buttons[0])buttons[0].focus();return;}
  var r=active.getBoundingClientRect(), ax=(r.left+r.right)/2, ay=(r.top+r.bottom)/2;
  var best=null, score=Infinity;

@@ -212,3 +212,8 @@ header #status{margin-left:3vw;max-width:42vw;text-align:right;font-size:2vh;lin
 .visual-launch .shortcut-label{font-size:2.1vh}
 .tabs .theme-toggle{display:flex;align-items:center;justify-content:center;width:5.4vh;min-width:5.4vh;padding:.85vh;margin-left:.6vw}
 .theme-toggle svg{width:2.65vh;height:2.65vh}
+
+/* Home is a single cinematic feature; the dock is the only navigation row. */
+#surface>.visual-bento .featured{width:100%;min-height:0;padding-left:4vw}
+#surface>.visual-bento .featured h2{font-size:8vh;max-width:55%}
+#surface>.visual-bento{margin:0}

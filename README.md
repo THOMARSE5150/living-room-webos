@@ -11,7 +11,7 @@ Run `python3 -m http.server 8765 --directory app` at the repository root and ope
    ```sh
    mkdir -p out
    ares-package --no-minify -o out app
-   ares-install --device YOUR_TV out/io.github.livingroom.webos_0.7.9_all.ipk
+   ares-install --device YOUR_TV out/io.github.livingroom.webos_0.7.10_all.ipk
    ares-launch --device YOUR_TV io.github.livingroom.webos
    ```
 4. If you use Hubbl, select its HDMI input once using the Hubbl tile. The app stores that port and your light/dark and watchlist choices locally.
