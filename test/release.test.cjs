@@ -62,7 +62,8 @@ test('the 9Now tile opens LG setup, never a Hubbl HDMI switch',()=>{
  vm.runInContext(src.slice(src.indexOf('function nineSetup('),src.indexOf('var sources=')),ctx);
  ctx.nineSetup();options[0].run();
  assert.deepEqual(call,['com.webos.app.discovery',null,'LG Content Store','9Now']);
- assert.match(src,/if\(nativeNine\)nineSetup\(\);else hubblGuide/);
+ assert.match(src,/if\(nativeNine\)openNine\(\);else hubblGuide/);
+ assert.match(src,/id:'com\.accedo\.mi9\.prod'/);
 });
 test('catalogue shows watched and hidden titles independently of recommendations',()=>{
  const ctx={titles:[{title:'Watchmen',kind:'show',year:'2019',tags:['crime']},{title:'Beta',kind:'movie',tags:[]},{title:'Alpha',kind:'movie',tags:[]}],flags:{watchmen:'watched',beta:'hidden'},key:x=>x.toLowerCase()};
@@ -71,4 +72,15 @@ test('catalogue shows watched and hidden titles independently of recommendations
  assert.deepEqual(Array.from(ctx.catalogue('movie',''),x=>x.t.title),['Alpha','Beta']);
  assert.deepEqual(Array.from(ctx.catalogue('show','watch 2019'),x=>x.t.title),['Watchmen']);
  assert.equal(ctx.catalogue('movie','watch').length,0);
+});
+test('Bento ranks similar titles from recent viewing, not saved titles',()=>{
+ const now=Date.now(),key=x=>x.toLowerCase();
+ const titles=['Recent','Older','Saved','Related to recent','Related to older','Related to saved'].map((title,i)=>({title,tags:[['space','crime','comedy'][i%3]]}));
+ const ctx={localStorage:{getItem:()=>null},history:()=>[{title:'Recent',date:new Date(now-86400000).toISOString()},{title:'Older',date:new Date(now-180*86400000).toISOString()}],titles,seed:[],flags:{saved:'saved'},key};
+ vm.createContext(ctx);
+ vm.runInContext(src.slice(src.indexOf('var watchedDates='),src.indexOf('var browseQueries=')),ctx);
+ const result=Array.from(ctx.rank(),x=>[x.t.title,x.score]);
+ assert.equal(result[0][0],'Related to recent');
+ assert.equal(result[1][0],'Related to older');
+ assert.equal(result.find(x=>x[0]==='Related to saved')[1],0);
 });

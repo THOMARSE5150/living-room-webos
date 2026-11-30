@@ -29,22 +29,33 @@ function history(){
  titles.forEach(function(t){if(flags[key(t.title)]==='watched')add({title:t.title,kind:t.kind,tags:t.tags,source:'Marked on this TV'});});
  return out;
 }
+var watchedDates={},recencyKey='living-room-watched-dates-v1';
+try{watchedDates=JSON.parse(localStorage.getItem(recencyKey)||'{}')||{};}catch(_){}
+function rememberWatched(title){
+ watchedDates[key(title)]=Date.now();
+ try{localStorage.setItem(recencyKey,JSON.stringify(watchedDates));}catch(_){}
+}
+function watchWeight(stamp,now){
+ if(!stamp||stamp>now)return 1;
+ var age=(now-stamp)/86400000;
+ return 1+5*Math.pow(0.5,age/21);
+}
 function rank(){
- var h=history(), seen={}, watched=[];
+ var h=history(),seen={},watched=[],now=Date.now();
  h.forEach(function(t){
   var k=key(t.title);seen[k]=true;
-  var match=titles.filter(function(row){return key(row.title)===k;})[0];
-  if(match)watched.push({title:t.title,tags:match.tags});
+  var match=titles.concat(seed).filter(function(row){return key(row.title)===k;})[0];
+  var stamp=Number(watchedDates[k])||Date.parse(t.date||'');
+  if(match)watched.push({title:t.title,tags:match.tags,weight:watchWeight(stamp,now)});
  });
  return titles.map(function(t,i){
-   var best=null, high=0, score=0;
-   watched.forEach(function(w){
-     var n=t.tags.reduce(function(s,x){return s+(w.tags.indexOf(x)<0?0:1);},0);
-     score+=n;
-     if(n>high){high=n;best=w.title;}
-   });
-   return {t:t,i:i,score:score,best:best};
- }).filter(function(x){var k=key(x.t.title);return !seen[k] && flags[k]!=='hidden';})
+  var best=null,high=0,score=0;
+  watched.forEach(function(w){
+   var n=t.tags.reduce(function(total,tag){return total+(w.tags.indexOf(tag)<0?0:1);},0)*w.weight;
+   score+=n;if(n>high){high=n;best=w.title;}
+  });
+  return {t:t,i:i,score:score,best:best};
+ }).filter(function(x){var k=key(x.t.title);return !seen[k]&&flags[k]!=='hidden';})
  .sort(function(a,b){return b.score-a.score||a.i-b.i;});
 }
 var browseQueries={movie:'',show:'',all:''};
@@ -64,10 +75,20 @@ function renderBrowse(head,list,mode){
  root.appendChild(field);root.appendChild(online);head.appendChild(empty);
  function refresh(){
   list.textContent='';browseQueries[mode]=field.value;
-  var found=catalogue(mode,field.value);
+  var found=catalogue(mode,field.value),featured={};
+  list.className='list';
+  if(!field.value.trim()){
+   var ranked=rank().filter(function(x){return x.score>0&&(mode==='all'||x.t.kind===mode);}).slice(0,2);
+   ranked.forEach(function(x){featured[key(x.t.title)]=true;});
+   if(ranked.length===2){
+    list.className+=' browse-bento';
+    found=ranked.concat(found.filter(function(x){return !featured[key(x.t.title)];}));
+   }else featured={};
+  }
   found.forEach(function(x){
    var t=x.t,k=key(t.title),flag=flags[k],label=flag==='watched'?'Watched':flag==='saved'?'Watchlist':'';
    var card=tile(list,'catalog-'+x.i,'catalog-card',t.year||kind(t),t.title,label,function(){details(x);});
+   if(featured[k])card.className+=' browse-priority';
    if(!Object.prototype.hasOwnProperty.call(artByTitle,k))card.className+=' art-tone-'+(x.i%6);
   });
   empty.textContent=found.length?'':field.value.trim()?'No matches on this TV. Try Australian listings.':'Nothing here yet.';
@@ -284,7 +305,7 @@ window.addEventListener('popstate',function(e){
 });
 function details(x){
  var t=x.t,k=key(t.title), current=flags[k]||'';
- var newFlag=function(value,msg){return function(){flags[k]=value;var ok=save();close();stat.textContent=ok?msg:'Updated for this session only.';};};
+ var newFlag=function(value,msg){return function(){flags[k]=value;if(value==='watched')rememberWatched(t.title);var ok=save();close();stat.textContent=ok?msg:'Updated for this session only.';};};
  show(t.title,kind(t),t.copy+(x.best?'\n\nSuggested because you watched '+x.best+'.':''),[
   {label:'Mark watched',run:newFlag('watched','Added to Watched.')},
   {label:current==='saved'?'Remove from watchlist':'Save to watchlist',run:newFlag(current==='saved'?'':'saved',current==='saved'?'Removed from your watchlist.':'Saved to your watchlist.')},
@@ -348,6 +369,16 @@ function hubblGuide(broadcaster){
  if(hubblInput)actions.push({label:'Change HDMI',run:function(){configureHubbl(broadcaster?name:null);}});
  show(name,'Free TV',body,actions,null,false);
 }
+function openNine(){
+ var api=window.webOSDev;
+ if(!window.PalmSystem||!api||!api.APP){nineSetup();return;}
+ var done=false;
+ function fallback(){if(done)return;done=true;nineSetup();}
+ stat.textContent='Opening 9Now on the LG…';
+ window.setTimeout(fallback,4500);
+ try{api.launch({id:'com.accedo.mi9.prod',params:{},onSuccess:function(){done=true;stat.textContent='Opened 9Now on the LG.';},onFailure:fallback});}
+ catch(_){fallback();}
+}
 function nineSetup(){
  show('9Now','On your LG TV','Install the official 9Now app once to use it without Hubbl. In the LG Content Store, select Search, type 9Now, then choose Install or Launch. Living Room won’t switch HDMI for this tile.',[
   {label:'Open LG Content Store',primary:true,run:function(){
@@ -389,11 +420,14 @@ function render(next,focus){
    var marks={prime:'↦',netflix:'N',youtube:'▶'};
    tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],marks[a[0]],function(){launchTvApp(a);});});
    homeShortcut(launchRow,'all-apps','Apps','⋯',function(){navigate('apps',true);});
-   var upper=section('upper visual-hero',surface), best=picks[0];
+   var upper=section('upper visual-hero visual-bento',surface), best=picks[0];
    var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
    f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
-   var lower=section('lower visual-picks',surface);
-   picks.slice(1,3).forEach(function(x){tile(lower,'pick-'+x.i,'', '',x.t.title,'',function(){details(x);});});
+   var supporting=section('visual-support',upper);
+   picks.slice(1,3).forEach(function(x){tile(supporting,'pick-'+x.i,'panel',kind(x.t),x.t.title,'',function(){details(x);});});
+   var lower=section('lower visual-links',surface);
+   tile(lower,'browse-films','', '', 'Movies','',function(){navigate('movie',true);});
+   tile(lower,'browse-shows','', '', 'TV shows','',function(){navigate('show',true);});
    tile(lower,'watchlist','', '', 'Watchlist','',function(){navigate('saved',true);});
  } else if(view==='free'){
    var free=section('catalog',surface), freeHead=section('heading',free);
@@ -401,7 +435,7 @@ function render(next,focus){
    freeHead.appendChild(el('p','','Live and catch-up over the internet. No aerial needed.'));
    var freeGrid=section('list',free);
    tile(freeGrid,'guide','','Live channels','Hubbl TV Guide','How to find live channels',function(){hubblGuide();});
-   freeChannels.forEach(function(c){var nativeNine=c[0]==='nine';tile(freeGrid,c[0],'',nativeNine?'LG TV':'Via Hubbl',c[1],nativeNine?'Set up 9Now on this TV':'How to open on Hubbl',function(){if(nativeNine)nineSetup();else hubblGuide(c);});});
+   freeChannels.forEach(function(c){var nativeNine=c[0]==='nine';tile(freeGrid,c[0],'',nativeNine?'LG TV':'Via Hubbl',c[1],nativeNine?'Open the 9Now app':'How to open on Hubbl',function(){if(nativeNine)openNine();else hubblGuide(c);});});
  } else if(view==='apps'){
    var apps=section('catalog',surface), appHead=section('heading',apps);
    appHead.appendChild(el('h2','','TV & streaming apps'));

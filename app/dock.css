@@ -168,3 +168,28 @@ footer{display:flex;justify-content:space-between;align-items:center;padding-top
 .catalog-card.art-tone-3 .card-image{background-image:radial-gradient(ellipse at 80% 45%,#a89be2,#635990 62%,#352f51)!important}
 .catalog-card.art-tone-4 .card-image{background-image:radial-gradient(ellipse at 80% 45%,#dbbd79,#8f674b 62%,#4e3e48)!important}
 .catalog-card.art-tone-5 .card-image{background-image:radial-gradient(ellipse at 80% 45%,#78b5dd,#376286 62%,#243956)!important}
+
+/* One dominant recommendation plus two secondary picks. */
+#surface>.visual-bento{flex:5}
+#surface>.visual-bento .featured{width:67%}
+.visual-support{width:32%;margin-left:1%;display:flex;flex-direction:column;min-height:0}
+.visual-support .tile{min-height:0;flex:1;margin-bottom:1.1vh;padding:1vh 1.3vw}
+.visual-support .tile:last-child{margin-bottom:0}
+.visual-support h2{font-size:3.25vh}
+#surface>.visual-links{flex:1;min-height:8vh}
+.visual-links .tile{padding:1vh 1.3vw}
+.visual-links h2{font-size:2.65vh}
+.browse-bento .catalog-card{margin-right:2%}
+.browse-bento .catalog-card:nth-child(3n+2):not(:first-child){margin-right:0}
+.browse-bento .catalog-card:nth-child(3n){margin-right:2%}
+.browse-bento .catalog-card.browse-priority{height:23vh}
+.browse-bento .catalog-card.browse-priority:first-child{width:66%}
+
+/* Bottom-centred navigation. The gradient remains frosted on engines without backdrop-filter. */
+main{padding-bottom:10vh}
+header{margin-bottom:2vh}
+.tabs{position:fixed;z-index:6;left:50%;bottom:2.2vh;transform:translateX(-50%);white-space:nowrap;padding:.6vh .55vw;background:linear-gradient(145deg,rgba(248,252,255,.95),rgba(204,223,241,.9));box-shadow:0 14px 36px rgba(13,25,47,.32),inset 0 1px 0 #fff}
+[data-theme=dark] .tabs{background:linear-gradient(135deg,rgba(68,91,123,.96),rgba(26,39,61,.96));border-color:#779bc0;box-shadow:0 12px 30px rgba(6,11,24,.62),inset 0 1px 0 rgba(229,247,255,.22)}
+@supports (backdrop-filter:blur(16px)){.tabs{backdrop-filter:blur(16px) saturate(125%)}}
+.tabs button{padding:1.2vh 1.45vw}
+footer{min-height:3vh;padding-top:1.15vh;font-size:1.7vh}
