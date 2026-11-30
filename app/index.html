@@ -5,10 +5,7 @@
 <main>
 <header>
   <button class="wordmark" id="brand-home" type="button" aria-label="Living Room Home"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 12h18a9 9 0 0 1-18 0Z" fill="currentColor"/></svg></span><span class="brand-text">Living Room</span></button>
-  <nav aria-label="Browse" class="tabs" id="tabs">
-    <button data-view="home" aria-current="page">Home</button><button data-view="free">Free TV</button><button data-view="movie">Movies</button><button data-view="show">TV shows</button><button data-view="history">Watched</button><button data-view="apps">Apps</button>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to Light mode">Light mode</button>
-  </nav>
+  <p id="status" role="status" aria-live="polite"></p>
 </header>
 <div id="surface"></div>
 <section id="details" class="details-screen" style="display:none" aria-labelledby="dialog-title">
@@ -21,7 +18,12 @@
     <p class="watch-note" id="watch-note" role="status"></p>
   </div>
 </section>
-<footer><span id="status" role="status" aria-live="polite">Your TV, without the ads.</span><span class="controls">↑ ↓ ← → <b>Move</b> &nbsp;&nbsp; OK <b>Select</b> &nbsp;&nbsp; Back <b>Go back</b></span></footer>
+<footer class="dock-shell">
+  <nav aria-label="Browse" class="tabs" id="tabs">
+    <button data-view="home" aria-current="page">Home</button><button data-view="free">Free TV</button><button data-view="movie">Movies</button><button data-view="show">TV shows</button><button data-view="history">Watched</button><button data-view="saved">Watchlist</button><button data-view="apps">Apps</button>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Dark mode on. Switch to light mode."></button>
+  </nav>
+</footer>
 </main>
 
 <script src="vendor/webOSTV.js"></script><script src="vendor/webOSTV-dev.js"></script><script src="catalog.js"></script><script src="watchdata.js"></script><script src="watchdata.local.js"></script><script src="dock.js"></script>

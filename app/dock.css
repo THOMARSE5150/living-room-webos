@@ -193,3 +193,22 @@ header{margin-bottom:2vh}
 @supports (backdrop-filter:blur(16px)){.tabs{backdrop-filter:blur(16px) saturate(125%)}}
 .tabs button{padding:1.2vh 1.45vw}
 footer{min-height:3vh;padding-top:1.15vh;font-size:1.7vh}
+
+/* One dock; status appears only when a real action has something to report. */
+main{padding-bottom:11vh}
+header #status{margin-left:3vw;max-width:42vw;text-align:right;font-size:2vh;line-height:1.25}
+.dock-shell{padding:0;min-height:0;height:0}
+#surface>.visual-bento{margin-bottom:0}
+.visual-launch{height:13vh;margin-bottom:2.1vh}
+.visual-launch .shortcut{position:relative;background:linear-gradient(150deg,rgba(238,247,255,.95),rgba(181,205,232,.8));border-color:#a0b9d2}
+[data-theme=dark] .visual-launch .shortcut{background:linear-gradient(150deg,#334b68,#1d2f4a);border-color:#66809f}
+[data-theme=dark] .visual-launch .shortcut-hubbl{background:linear-gradient(150deg,#244b4e,#162d45)}
+[data-theme=dark] .visual-launch .shortcut-prime{background:linear-gradient(150deg,#19446d,#1c3150)}
+[data-theme=dark] .visual-launch .shortcut-netflix{background:linear-gradient(150deg,#472b40,#231f33)}
+[data-theme=dark] .visual-launch .shortcut-youtube{background:linear-gradient(150deg,#4b2f40,#2a2638)}
+.visual-launch .shortcut .shortcut-symbol{display:block;width:5.7vh;height:5.7vh;flex:none;margin:0 0 .6vh;line-height:1}
+.visual-launch .shortcut-symbol svg{display:block;width:100%;height:100%;padding:.5vh}
+.visual-launch .shortcut .shortcut-logo{background-position:center;background-repeat:no-repeat;background-size:contain;border-radius:1.15vh}
+.visual-launch .shortcut-label{font-size:2.1vh}
+.tabs .theme-toggle{display:flex;align-items:center;justify-content:center;width:5.4vh;min-width:5.4vh;padding:.85vh;margin-left:.6vw}
+.theme-toggle svg{width:2.65vh;height:2.65vh}

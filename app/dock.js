@@ -8,9 +8,10 @@ var themeButton=$('theme-toggle'),theme='dark';
 try { if(localStorage.getItem('living-room-theme')==='light')theme='light'; } catch (_) {}
 function paintTheme(){
  document.documentElement.setAttribute('data-theme',theme);
- var label=theme==='dark'?'Light mode':'Dark mode';
- themeButton.textContent=label;
- themeButton.setAttribute('aria-label','Switch to '+label);
+ var dark=theme==='dark', label=dark?'Dark mode on. Switch to light mode.':'Light mode on. Switch to dark mode.';
+ themeButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(dark?'<path d="M20.7 14.4A9 9 0 0 1 9.6 3.3 9 9 0 1 0 20.7 14.4z"/>':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>')+'</svg>';
+ themeButton.setAttribute('aria-label',label);
+ themeButton.setAttribute('title',label);
 }
 themeButton.onclick=function(){
  theme=theme==='dark'?'light':'dark';
@@ -401,34 +402,45 @@ function sourceAction(mode){
    api.launch({id:api.APP.BROWSER,params:{},onSuccess:function(){stat.textContent='Opened the LG browser.';},onFailure:function(){stat.textContent='Couldn’t open Web. Try Web Browser from LG Home.';}});
  }
 }
-function homeShortcut(row,id,title,glyph,run){
+var shortcutIcons={
+ free:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 22h8m-4-3v3M8 2l4 4 4-4"/>',
+ hubbl:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h10m-10 4h10"/>',
+ prime:'<path d="M8 5v14l11-7zM4 21h16"/>',
+ netflix:'<path d="M7 20V4l10 16V4"/>',
+ youtube:'<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9v6l5-3z"/>',
+ 'all-apps':'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+};
+var homeMarks={};
+function homeShortcut(row,id,title,run){
  var b=el('button','tile glass shortcut shortcut-'+id);b.type='button';b.setAttribute('data-focus',id);
- var icon=el('span','shortcut-symbol',glyph);icon.setAttribute('aria-hidden','true');
+ var icon=el('span','shortcut-symbol');icon.setAttribute('aria-hidden','true');
+ if(Object.prototype.hasOwnProperty.call(homeMarks,id)){
+  icon.className+=' shortcut-logo';
+  icon.style.backgroundImage='url('+homeMarks[id]+')';
+ }else{
+  icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shortcutIcons[id]+'</svg>';
+ }
  b.appendChild(icon);b.appendChild(el('span','shortcut-label',title));
  b.onclick=function(){b.focus();run();};row.appendChild(b);return b;
 }
 function render(next,focus){
- view=next;surface.textContent='';stat.textContent='No ads or sponsored picks here.';
+ view=next;surface.textContent='';stat.textContent='';
  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){
   if(b.getAttribute('data-view')===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
  var picks=rank(), watched=history(), saved=catalogue('all','').filter(function(x){return flags[key(x.t.title)]==='saved';});
  if(view==='home'){
    var launchRow=section('launch-row visual-launch',surface);
-   homeShortcut(launchRow,'free','Free TV','▣',function(){navigate('free',true);});
-   homeShortcut(launchRow,'hubbl','Hubbl','◈',function(){sourceAction('hubbl');});
-   var marks={prime:'↦',netflix:'N',youtube:'▶'};
-   tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],marks[a[0]],function(){launchTvApp(a);});});
-   homeShortcut(launchRow,'all-apps','Apps','⋯',function(){navigate('apps',true);});
+   homeShortcut(launchRow,'free','Free-to-air',function(){navigate('free',true);});
+   homeShortcut(launchRow,'hubbl','Hubbl',function(){sourceAction('hubbl');});
+   tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],function(){launchTvApp(a);});});
+   homeShortcut(launchRow,'all-apps','Apps',function(){navigate('apps',true);});
    var upper=section('upper visual-hero visual-bento',surface), best=picks[0];
    var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
    f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
    var supporting=section('visual-support',upper);
    picks.slice(1,3).forEach(function(x){tile(supporting,'pick-'+x.i,'panel',kind(x.t),x.t.title,'',function(){details(x);});});
-   var lower=section('lower visual-links',surface);
-   tile(lower,'browse-films','', '', 'Movies','',function(){navigate('movie',true);});
-   tile(lower,'browse-shows','', '', 'TV shows','',function(){navigate('show',true);});
-   tile(lower,'watchlist','', '', 'Watchlist','',function(){navigate('saved',true);});
+
  } else if(view==='free'){
    var free=section('catalog',surface), freeHead=section('heading',free);
    freeHead.appendChild(el('h2','','Free TV'));
@@ -476,7 +488,7 @@ function navigate(next,focus){
 }
 Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){if(b.hasAttribute('data-view'))b.onclick=function(){navigate(b.getAttribute('data-view'),true);};});
 function move(code){
- var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#details button':'header button,#surface button,#surface input'));
+ var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#tabs button,#details button':'header button,#tabs button,#surface button,#surface input'));
  buttons=buttons.filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&r.width>0&&r.height>0;});
  var active=document.activeElement;
  if(buttons.indexOf(active)<0){if(buttons[0])buttons[0].focus();return;}
