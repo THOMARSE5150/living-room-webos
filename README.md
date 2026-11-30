@@ -11,7 +11,7 @@ Run `python3 -m http.server 8765 --directory app` at the repository root and ope
    ```sh
    mkdir -p out
    ares-package --no-minify -o out app
-   ares-install --device YOUR_TV out/io.github.livingroom.webos_0.7.1_all.ipk
+   ares-install --device YOUR_TV out/io.github.livingroom.webos_0.7.3_all.ipk
    ares-launch --device YOUR_TV io.github.livingroom.webos
    ```
 4. If you use Hubbl, select its HDMI input once using the Hubbl tile. The app stores that port and your light/dark and watchlist choices locally.
@@ -19,6 +19,7 @@ Run `python3 -m http.server 8765 --directory app` at the repository root and ope
 ## What to expect
 - Developed on a 2018 LG B8 running webOS 4.x. Other models and firmware are not certified.
 - Free TV links through [Hubbl's internet TV guide and broadcaster apps](https://help.hubbl.com.au/hc/en-au/articles/33163077754781-Setting-up-free-to-air-apps-and-channels): ABC iview, SBS On Demand, 7plus, 9Now and 10 Play. A broadcaster tile shows instructions, not a direct app launch. Switching HDMI may resume whatever Hubbl was last showing. To choose a broadcaster, press Home on the Hubbl remote and use Apps & Inputs. There is no broadcaster account sign-in or history integration in this app.
+- **Where to watch** opens a chooser inside the app. The starter catalogue links to the publisher and Australian listings; it is not a live availability feed. **Apps → My subscriptions** stores your selections on the TV, never signs in to a provider, and never treats subscriptions as proof a particular title is playable.
 - Select the appropriate HDMI input to reach Hubbl. HDMI-CEC may wake the box from standby; switching inputs does not guarantee wake. No private device data is required or shipped.
 - Native shortcuts open installed apps. A successful launch does not verify playback; title availability, playback, ads and subscriptions are controlled by each provider.
 - This is a normal Developer Mode app, not a replacement for LG Home. There is no boot override. Developer Mode must remain active to keep a sideloaded copy.

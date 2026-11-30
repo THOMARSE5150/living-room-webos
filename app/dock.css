@@ -121,3 +121,30 @@ footer{display:flex;justify-content:space-between;align-items:center;padding-top
 [data-theme=dark] .lane-label{color:#c3d8ee}
 [data-theme=dark] .launch-row .tile .card-image:after{background:linear-gradient(90deg,#263956 10%,rgba(38,57,86,.94) 46%,rgba(17,27,46,.30) 100%)}
 [data-theme=dark] .launch-row .launch-first{border-color:#a6bfdd}
+
+/* Provider picker: large remote targets with an explicit access label. */
+.provider-options{display:flex;flex-wrap:wrap;max-width:96%;align-content:flex-start}
+.provider-options button{width:30%;min-height:6vh;text-align:left;white-space:normal;line-height:1.2;font-size:2.1vh}
+.provider-options button[aria-pressed=true]{border-color:#57bca0}
+.provider-caption{display:block;font-size:1.65vh;margin-top:.55vh;line-height:1.2;font-weight:normal}
+
+/* Picture-led Home, with flex layouts compatible with older TV web engines. */
+.visual-launch{height:11vh;margin-bottom:2.1vh}
+.visual-launch .shortcut{align-items:center;justify-content:center;padding:.8vh .55vw;margin-right:1vw;box-shadow:none}
+.visual-launch .shortcut:focus{box-shadow:0 0 0 3px #101b30,0 0 0 6px #88d8ff}
+.visual-launch .shortcut .shortcut-symbol{font-family:Arial,sans-serif;font-size:3.7vh;line-height:1.05;margin-bottom:.65vh}
+.visual-launch .shortcut .shortcut-label{font-size:2vh;line-height:1.1}
+.shortcut-free .shortcut-symbol{color:#3089b6}.shortcut-hubbl .shortcut-symbol{color:#268564}.shortcut-prime .shortcut-symbol{color:#168bc5}
+.shortcut-netflix .shortcut-symbol{color:#ea3646}.shortcut-youtube .shortcut-symbol{color:#e84949}.shortcut-all-apps .shortcut-symbol{color:#8061be}
+[data-theme=dark] .shortcut-free .shortcut-symbol,[data-theme=dark] .shortcut-prime .shortcut-symbol{color:#82d8ff}
+[data-theme=dark] .shortcut-hubbl .shortcut-symbol{color:#80e4ad}
+[data-theme=dark] .shortcut-all-apps .shortcut-symbol{color:#c3b5ff}
+#surface>.visual-hero{flex:2.25;margin-bottom:2vh}
+#surface>.visual-hero .featured{width:100%;padding:2vh 3.6vw}
+#surface>.visual-hero .featured h2{font-size:7vh;max-width:58%}
+.visual-hero .featured .card-image{background-position:right 52%}
+.visual-hero .featured .card-image:after{background:linear-gradient(90deg,#f8fbfc 8%,rgba(248,251,252,.93) 32%,rgba(248,251,252,.26) 64%,transparent 83%)}
+[data-theme=dark] .visual-hero .featured .card-image:after{background:linear-gradient(90deg,#16253b 8%,rgba(22,37,59,.92) 32%,rgba(22,37,59,.26) 64%,transparent 83%)}
+#surface>.visual-picks{flex:1}
+.visual-picks h2{font-size:3.5vh}
+[data-theme=dark] body{background:radial-gradient(ellipse at 90% 10%,#243453 0,transparent 64%),linear-gradient(155deg,#131c2c,#202239)}

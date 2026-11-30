@@ -81,15 +81,104 @@ function openWatch(url){
  try{api.launch({id:api.APP.BROWSER,params:{target:url},onSuccess:success,onFailure:failure});}
  catch(_){failure();}
 }
-function watchOptions(title){
+function watchEntry(title){
  var item=titles.filter(function(row){return key(row.title)===key(title);})[0];
- var actions=[];
- if(item&&typeof item.url==='string'&&/^https:\/\//.test(item.url)){
-   actions.push({label:'Open publisher page',primary:true,run:function(){openWatch(item.url);}});
+ var rows=item&&typeof item.url==='string'&&/^https:\/\//.test(item.url)?[{name:'Publisher',type:'check',url:item.url}]:[];
+ return {rows:rows,guide:'https://www.justwatch.com/au/search?q='+encodeURIComponent(title)};
+}
+var providerNames={prime:'Prime Video',netflix:'Netflix',max:'HBO Max',maxprime:'HBO Max via Prime Video',disney:'Disney+',foxtel:'Foxtel Now',stan:'Stan',paramount:'Paramount+',apple:'Apple TV+',binge:'BINGE'};
+var subscriptions={},subKey='living-room-subscriptions-v1',watchPane=null,providerReturnFocus=null;
+try {subscriptions=JSON.parse(localStorage.getItem(subKey)||'{}')||{};}catch(_){}
+function subscribed(id){return subscriptions[id]===true;}
+function toggleSubscription(id){
+ subscriptions[id]=!subscribed(id);
+ try {localStorage.setItem(subKey,JSON.stringify(subscriptions));return true;}catch(_){return false;}
+}
+function accessLabel(row){
+ if(row.type==='included')return subscribed(row.id)?'Marked subscribed · Listed as included':'Subscription catalogue';
+ if(row.type==='addon')return subscribed(row.id)?'Marked subscribed · Separate add-on':'Separate add-on · Not included with Prime';
+ if(row.type==='paid')return 'Rental or purchase';
+ if(row.type==='free')return 'Free';
+ return 'Availability unconfirmed';
+}
+function providerRank(row){
+ return row.type==='free'||(subscribed(row.id)&&(row.type==='included'||row.type==='addon'))?0:row.type==='paid'?3:row.type==='check'?2:1;
+}
+function watchButton(panel,label,fn,primary,sub){
+ var b=el('button',primary?'watch-primary':'',label);b.type='button';
+ if(sub)b.appendChild(el('small','provider-caption',sub));
+ b.onclick=fn;panel.appendChild(b);return b;
+}
+function watchOptions(title){
+ return {note:'Choose a service and see whether the title is included or costs extra.',actions:[{label:'Where to watch',primary:true,run:function(){openProviderPane(title);}}]};
+}
+function openProviderPane(title){
+ if(!detailOpen||watchPane)return;
+ var dest=$('dialog-actions');
+ watchPane={title:title,heading:$('dialog-title').textContent,copy:$('dialog-copy').textContent,meta:$('dialog-meta').textContent,note:$('watch-note').textContent,buttons:Array.prototype.slice.call(dest.children),focus:dest.querySelector('button'),tracked:false,mode:title?'providers':'subscriptions'};
+ if(title&&historyEntry)try{
+  window.history.pushState({livingRoomDetails:true,livingRoomView:view,livingRoomProviders:true},'');
+  watchPane.tracked=true;
+ }catch(_){}
+ paintProviderPane();
+}
+function leaveProviderPane(fromHistory){
+ if(!watchPane)return;
+ var p=watchPane,dest=$('dialog-actions');
+ watchPane=null;dest.textContent='';dest.className='details-actions';
+ $('dialog-title').textContent=p.heading;$('dialog-copy').textContent=p.copy;$('dialog-meta').textContent=p.meta;$('watch-note').textContent=p.note;
+ p.buttons.forEach(function(b){dest.appendChild(b);});
+ if(p.focus)p.focus();
+ if(p.tracked&&!fromHistory)try{providerReturnFocus=p.focus;window.history.back();}catch(_){providerReturnFocus=null;}
+}
+function paintProviderPane(){
+ var p=watchPane,dest=$('dialog-actions');
+ dest.textContent='';dest.className='details-actions provider-options';
+ $('dialog-meta').textContent=p.title?p.title+' · Australia':'Living Room';
+ if(p.mode==='subscriptions'){
+  $('dialog-title').textContent='My subscriptions';
+  $('dialog-copy').textContent='Mark the services you pay for. This stays on this TV. Living Room doesn’t check your accounts.';
+  $('watch-note').textContent='';
+  Object.keys(providerNames).forEach(function(id){
+   function label(){return providerNames[id]+(subscribed(id)?' · Subscribed':' · Not selected');}
+   var b=watchButton(dest,label(),function(){
+    var stored=toggleSubscription(id);b.textContent=label();b.setAttribute('aria-pressed',String(subscribed(id)));
+    $('watch-note').textContent=stored?'Saved on this TV.':'Changed for this session; the TV couldn’t save it.';
+   });b.setAttribute('aria-pressed',String(subscribed(id)));
+  });
+  watchButton(dest,'Back',function(){if(p.title){p.mode='providers';paintProviderPane();}else{leaveProviderPane(false);close();}});
+ }else{
+  var entry=watchEntry(p.title);
+  $('dialog-title').textContent='Where to watch';
+  $('dialog-copy').textContent=entry.rows.length?'Choose a service. Check the provider’s price or plan before playing.':'No providers confirmed here yet. Check the Australian listings below.';
+  $('watch-note').textContent='';
+  entry.rows.map(function(row,i){return {row:row,i:i};}).sort(function(a,b){return providerRank(a.row)-providerRank(b.row)||a.i-b.i;}).forEach(function(item,i){
+   var row=item.row;
+   watchButton(dest,(row.name||providerNames[row.id])+' · '+(row.app&&window.PalmSystem?(row.id==='maxprime'?'Open Prime Video':'Open app'):'Open listing'),function(){
+    if(row.app&&window.PalmSystem){
+      var name=row.name||providerNames[row.id];
+      openProviderApp(row.app,row.target,name,p.title);
+    }else{openWatch(row.url||entry.guide);}
+   },i===0,accessLabel(row)+(row.detail?' · '+row.detail:''));
+  });
+  watchButton(dest,'Check current listings',function(){openWatch(entry.guide);},!entry.rows.length);
+  watchButton(dest,'My subscriptions',function(){p.mode='subscriptions';paintProviderPane();});
+  watchButton(dest,'Back',function(){leaveProviderPane(false);});
  }
- var lookup='https://www.google.com/search?q='+encodeURIComponent(title+' where to watch Australia');
- actions.push({label:'Where to watch',primary:actions.length===0,run:function(){openWatch(lookup);}});
- return {note:'Opens an external page, not playback. Availability and sign-in depend on the provider.',actions:actions};
+ dest.querySelector('button').focus();
+}
+function openProviderApp(id,target,name,title){
+ var api=window.webOSDev,note=$('watch-note'),done=false;
+ function fallback(){
+  if(done)return;
+  done=true;note.textContent='Couldn’t open '+name+' here. Open it from LG Home and search for '+title+'.';
+ }
+ if(!window.PalmSystem||!api||!api.APP){fallback();return;}
+ note.textContent='Opening '+name+'…';
+ window.setTimeout(fallback,4500);
+ try{api.launch({id:id,params:target?{contentTarget:target}:{},onSuccess:function(){
+  if(done)return;done=true;note.textContent='If it opens Home, search for '+title+'.';
+ },onFailure:fallback});}catch(_){fallback();}
 }
 function show(title,meta,copy,actions,after,watchTitle){
  if(detailOpen)return;
@@ -119,6 +208,7 @@ function show(title,meta,copy,actions,after,watchTitle){
 }
 function restore(){
  if(!detailOpen)return;
+ if(watchPane)leaveProviderPane(true);
  detailOpen=false;
  detailScreen.style.display='none';
  surface.style.display='';
@@ -131,6 +221,10 @@ function restore(){
 }
 function close(){
  if(!detailOpen)return;
+ if(watchPane){
+  if(watchPane.mode==='subscriptions'&&watchPane.title){watchPane.mode='providers';paintProviderPane();return;}
+  var fromTitle=watchPane.title;leaveProviderPane(false);if(fromTitle)return;
+ }
  restore();
  if(historyEntry){
   historyEntry=false;
@@ -138,6 +232,11 @@ function close(){
  }
 }
 window.addEventListener('popstate',function(e){
+ if(e.state&&e.state.livingRoomDetails&&!e.state.livingRoomProviders){
+  if(watchPane)leaveProviderPane(true);
+  if(providerReturnFocus){var b=providerReturnFocus;providerReturnFocus=null;window.setTimeout(function(){if(detailOpen&&!watchPane&&document.body.contains(b))b.focus();},0);}
+  return;
+ }
  if(!e.state||!e.state.livingRoomDetails){
   historyEntry=false;
   restore();
@@ -226,6 +325,12 @@ function sourceAction(mode){
    api.launch({id:api.APP.BROWSER,params:{},onSuccess:function(){stat.textContent='Opened the LG browser.';},onFailure:function(){stat.textContent='Couldn’t open Web. Try Web Browser from LG Home.';}});
  }
 }
+function homeShortcut(row,id,title,glyph,run){
+ var b=el('button','tile glass shortcut shortcut-'+id);b.type='button';b.setAttribute('data-focus',id);
+ var icon=el('span','shortcut-symbol',glyph);icon.setAttribute('aria-hidden','true');
+ b.appendChild(icon);b.appendChild(el('span','shortcut-label',title));
+ b.onclick=function(){b.focus();run();};row.appendChild(b);return b;
+}
 function render(next,focus){
  view=next;surface.textContent='';stat.textContent='No ads or sponsored picks here.';
  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){
@@ -233,26 +338,18 @@ function render(next,focus){
  });
  var picks=rank(), watched=history(), saved=picks.filter(function(x){return flags[key(x.t.title)]==='saved';});
  if(view==='home'){
-   var launcherLabel=el('h2','lane-label','Quick access');
-   surface.appendChild(launcherLabel);
-   var launchRow=section('launch-row',surface);
-   tile(launchRow,'free','quick launch-first','', 'Free TV','Live & catch-up',function(){navigate('free',true);});
-   tile(launchRow,'hubbl','quick','','Hubbl',hubblInput?'HDMI '+hubblInput:'Set HDMI input',function(){sourceAction('hubbl');});
-   tvApps.forEach(function(a){tile(launchRow,a[0],'quick','',a[1],'Open app',function(){launchTvApp(a);});});
-   tile(launchRow,'all-apps','quick','','More','Xbox & Web',function(){navigate('apps',true);});
-   surface.appendChild(el('h2','lane-label picks-label','Explore'));
-   var upper=section('upper',surface), side=el('div','side'), best=picks[0];
-   var f=tile(upper,'featured','featured','For you',best?best.t.title:'What’s next?',best&&best.best?'Because you watched '+best.best:best?'Pick a film or series to try.':'See what you’ve saved.',function(){if(best)details(best);else navigate('saved',true);});
-   var orb=el('span','orb');orb.setAttribute('aria-hidden','true');if(!f.querySelector('.card-image'))f.insertBefore(orb,f.firstChild);
-   f.appendChild(el('span','puck',best?'Viewing options  ›':'Watchlist  ›'));
-   upper.appendChild(side);
-   tile(side,'watched','panel','Your history','Watched',watched.length+' '+(watched.length===1?'title':'titles')+' recorded',function(){navigate('history',true);});
-   tile(side,'watchlist','panel','For another night','Watchlist',saved.length?saved.length+' saved '+(saved.length===1?'title':'titles'):'Save a title for later',function(){navigate('saved',true);});
-   var lower=section('lower',surface);
-   var picksForRow=picks.filter(function(x){return x.t.kind==='show';}).slice(0,2);
-   if(picksForRow.length<2)picks.slice(1).forEach(function(x){if(picksForRow.length<2&&picksForRow.indexOf(x)<0)picksForRow.push(x);});
-   picksForRow.filter(function(x){return x!==best;}).forEach(function(x){tile(lower,'pick-'+x.i,'',kind(x.t),x.t.title,x.best?'Because you watched '+x.best:'',function(){details(x);});});
-   tile(lower,'browse','', 'Find something new','Movies & TV shows','Browse the full shortlist',function(){navigate('all',true);});
+   var launchRow=section('launch-row visual-launch',surface);
+   homeShortcut(launchRow,'free','Free TV','▣',function(){navigate('free',true);});
+   homeShortcut(launchRow,'hubbl','Hubbl','◈',function(){sourceAction('hubbl');});
+   var marks={prime:'↦',netflix:'N',youtube:'▶'};
+   tvApps.forEach(function(a){homeShortcut(launchRow,a[0],a[1],marks[a[0]],function(){launchTvApp(a);});});
+   homeShortcut(launchRow,'all-apps','Apps','⋯',function(){navigate('apps',true);});
+   var upper=section('upper visual-hero',surface), best=picks[0];
+   var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
+   f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
+   var lower=section('lower visual-picks',surface);
+   picks.slice(1,3).forEach(function(x){tile(lower,'pick-'+x.i,'', '',x.t.title,'',function(){details(x);});});
+   tile(lower,'watchlist','', '', 'Watchlist','',function(){navigate('saved',true);});
  } else if(view==='free'){
    var free=section('catalog',surface), freeHead=section('heading',free);
    freeHead.appendChild(el('h2','','Free TV'));
@@ -267,6 +364,7 @@ function render(next,focus){
    var appGrid=section('list',apps);
    tile(appGrid,'free','','','Free TV','Live & catch-up',function(){navigate('free',true);});
    tvApps.forEach(function(a){tile(appGrid,a[0],'','',a[1],a[3],function(){launchTvApp(a);});});
+   tile(appGrid,'subscriptions','','','My subscriptions','Mark the services you have',function(){show('My subscriptions','Living Room','',[],null,false);openProviderPane(null);});
    sources.forEach(function(a){tile(appGrid,a[0],'','',a[1],a[0]==='web'?'Open LG browser':'HDMI input',function(){sourceAction(a[0]);});});
  } else {
    var panel=section('catalog',surface), head=section('heading',panel);

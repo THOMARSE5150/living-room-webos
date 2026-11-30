@@ -36,3 +36,19 @@ test('every broadcaster names its own Hubbl step and makes only an HDMI request'
  });
  assert.deepEqual(calls,Array(5).fill('com.webos.app.hdmi3'));
 });
+test('subscription state never turns a purchase into an included title',()=>{
+ const saved={};
+ const ctx={localStorage:{getItem:k=>saved[k],setItem:(k,v)=>{saved[k]=v;}}};
+ const code=src.slice(src.indexOf('var providerNames='),src.indexOf('function watchButton'));
+ vm.createContext(ctx);vm.runInContext(code,ctx);
+ assert.equal(ctx.subscribed('prime'),false);
+ assert.equal(ctx.toggleSubscription('prime'),true);
+ assert.equal(ctx.accessLabel({id:'prime',type:'paid'}),'Rental or purchase');
+ assert.equal(ctx.accessLabel({id:'prime',type:'check'}),'Availability unconfirmed');
+ assert.match(ctx.accessLabel({id:'maxprime',type:'addon'}),/Not included with Prime/);
+ assert.equal(ctx.providerRank({id:'prime',type:'included'}),0);
+ assert.equal(ctx.providerRank({id:'prime',type:'paid'}),3);
+ vm.runInContext(code,ctx);
+ assert.equal(ctx.subscribed('prime'),true);
+ assert.equal(ctx.subscribed('maxprime'),false);
+});
