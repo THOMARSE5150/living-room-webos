@@ -217,3 +217,17 @@ header #status{margin-left:3vw;max-width:42vw;text-align:right;font-size:2vh;lin
 #surface>.visual-bento .featured{width:100%;min-height:0;padding-left:4vw}
 #surface>.visual-bento .featured h2{font-size:8vh;max-width:55%}
 #surface>.visual-bento{margin:0}
+
+/* Recommendation cards are content; navigation stays in the dock. */
+main{padding-top:4.1vh}
+main>#status{position:fixed;z-index:7;top:1vh;right:5vw;max-width:52vw;text-align:right;color:#263954;font-size:1.65vh}
+[data-theme=dark] main>#status{color:#d8e8fc}
+#surface>.visual-bento{flex:3;min-height:0}
+#surface>.visual-bento.has-companions .featured{width:61%;padding-left:3.15vw}
+#surface>.visual-bento .featured h2{font-size:6.15vh;max-width:73%}
+.visual-bento .visual-support{width:38%;margin-left:1%}
+.visual-bento .bento-side{flex:1;min-height:0;margin-bottom:1.5vh;padding:1.6vh 1.85vw}
+.visual-bento .bento-side:last-child{margin-bottom:0}
+.visual-bento .bento-side h2,.bento-shelf h2{width:auto;max-width:76%;font-size:4.1vh}
+#surface>.bento-shelf{flex:1.06;min-height:0;margin-top:1.65vh}
+.bento-shelf .tile{padding-left:2vw}

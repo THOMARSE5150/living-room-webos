@@ -433,6 +433,16 @@ function render(next,focus){
    var upper=section('upper visual-hero visual-bento',surface), best=picks[0];
    var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
    f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
+   var featuredPicks=picks.slice(1,5);
+   if(featuredPicks.length){
+    var companions=section('visual-support',upper);
+    featuredPicks.slice(0,2).forEach(function(x){tile(companions,'pick-'+x.i,'panel bento-side',kind(x.t),x.t.title,'',function(){details(x);});});
+    upper.className+=' has-companions';
+   }
+   if(featuredPicks.length>2){
+    var shelf=section('lower bento-shelf',surface);
+    featuredPicks.slice(2).forEach(function(x){tile(shelf,'pick-'+x.i,'bento-more',kind(x.t),x.t.title,'',function(){details(x);});});
+   }
  } else if(view==='free'){
    var free=section('catalog',surface), freeHead=section('heading',free);
    freeHead.appendChild(el('h2','','Free TV'));
@@ -480,10 +490,10 @@ function navigate(next,focus){
 }
 Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){if(b.hasAttribute('data-view'))b.onclick=function(){navigate(b.getAttribute('data-view'),true);};});
 function move(code){
- var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'header button,#tabs button,#details button':'header button,#tabs button,#surface button,#surface input'));
+ var buttons=Array.prototype.slice.call(document.querySelectorAll(detailOpen?'#tabs button,#details button':'#tabs button,#surface button,#surface input'));
  buttons=buttons.filter(function(b){var r=b.getBoundingClientRect();return !b.disabled&&r.width>0&&r.height>0;});
  var active=document.activeElement;
- if(!detailOpen&&view==='home'&&code===40&&active.classList.contains('featured')){$('tabs').querySelector('[aria-current]').focus();return;}
+ if(!detailOpen&&view==='home'&&code===40&&(active.classList.contains('bento-more')||(!surface.querySelector('.bento-shelf')&&active.classList.contains('featured')))){$('tabs').querySelector('[aria-current]').focus();return;}
  if(!detailOpen&&view==='home'&&code===38&&$('tabs').contains(active)){var feature=surface.querySelector('.featured');if(feature){feature.focus();return;}}
  if(buttons.indexOf(active)<0){if(buttons[0])buttons[0].focus();return;}
  var r=active.getBoundingClientRect(), ax=(r.left+r.right)/2, ay=(r.top+r.bottom)/2;
@@ -508,7 +518,6 @@ function goLivingHome(){
  try{window.history.replaceState({livingRoomView:'home'},'');}catch(_){}
  render('home',true);
 }
-$('brand-home').onclick=goLivingHome;
 document.addEventListener('keydown',function(e){
  var code=e.keyCode||e.which;
  if(code>=37&&code<=40){e.preventDefault();move(code);}
