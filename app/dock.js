@@ -30,7 +30,7 @@ function history(){
  titles.forEach(function(t){if(flags[key(t.title)]==='watched')add({title:t.title,kind:t.kind,tags:t.tags,source:'Marked on this TV'});});
  return out;
 }
-var watchedDates={},recencyKey='living-room-watched-dates-v1';
+var watchedDates={},recencyKey='living-room-recommendation-signals-v2';
 try{watchedDates=JSON.parse(localStorage.getItem(recencyKey)||'{}')||{};}catch(_){}
 function rememberWatched(title){
  watchedDates[key(title)]=Date.now();
@@ -46,18 +46,39 @@ function rank(){
  h.forEach(function(t){
   var k=key(t.title);seen[k]=true;
   var match=titles.concat(seed).filter(function(row){return key(row.title)===k;})[0];
-  var stamp=Number(watchedDates[k])||Date.parse(t.date||'');
-  if(match)watched.push({title:t.title,tags:match.tags,weight:watchWeight(stamp,now)});
+  var providerPlay=/^Played on (Netflix|Prime Video|Trakt)$/.test(t.source||'')&&Array.isArray(t.tags);
+  var stamp=Number(watchedDates[k])||(providerPlay?Date.parse(t.date+'T00:00:00+11:00'):0);
+  if((match||providerPlay)&&stamp>0&&stamp<=now&&now-stamp<=90*86400000){
+   watched.push({title:t.title,tags:match?match.tags:t.tags,weight:watchWeight(stamp,now)*(providerPlay ? .72 : 1),providerPlay:providerPlay,source:t.source});
+  }
  });
  return titles.map(function(t,i){
-  var best=null,high=0,score=0;
+  var best=null,high=0,score=0,byTheme={},played=false,source=null;
   watched.forEach(function(w){
-   var n=t.tags.reduce(function(total,tag){return total+(w.tags.indexOf(tag)<0?0:1);},0)*w.weight;
-   score+=n;if(n>high){high=n;best=w.title;}
+   var n=0;
+   t.tags.forEach(function(tag){if(w.tags.indexOf(tag)!==-1){byTheme[tag]=Math.max(byTheme[tag]||0,w.weight);n+=w.weight;}});
+   if(n>high){high=n;best=w.title;played=w.providerPlay;source=w.source;}
   });
-  return {t:t,i:i,score:score,best:best};
+  Object.keys(byTheme).forEach(function(tag){score=Math.max(score,byTheme[tag]);});
+  return {t:t,i:i,score:score,best:best,played:played,source:source};
  }).filter(function(x){var k=key(x.t.title);return !seen[k]&&flags[k]!=='hidden';})
  .sort(function(a,b){return b.score-a.score||a.i-b.i;});
+}
+var starterMix=[];
+function homePicks(picks){
+ var priority=starterMix,pool=picks.slice(),result=[],groups={},formats={movie:0,show:0};
+ function rankGroup(x){var title=key(x.t.title),tag=(x.t.tags||[])[0]||x.t.kind;return /batman|gotham|penguin/.test(title)?'batman':tag;}
+ for(var i=0;i<5&&pool.length;i++){
+  var best=0,score=-Infinity;
+  pool.forEach(function(x,j){
+   var tag=rankGroup(x),format=x.t.kind,at=priority.indexOf(key(x.t.title)),bonus=at<0?0:(priority.length-at)*.32;
+   var w=x.score+bonus-(groups[tag]||0)*(i<4?7:1.5)-(formats[format]||0)*(i>0?1.35:0);
+   if(w>score){score=w;best=j;}
+  });
+  var x=pool.splice(best,1)[0],g=rankGroup(x);
+  result.push(x);groups[g]=(groups[g]||0)+1;formats[x.t.kind]=(formats[x.t.kind]||0)+1;
+ }
+ return result;
 }
 var browseQueries={movie:'',show:'',all:''};
 function catalogue(kind,query){
@@ -149,7 +170,7 @@ function watchEntry(title){
 var providerNames={prime:'Prime Video',netflix:'Netflix',max:'HBO Max',maxprime:'HBO Max via Prime Video',disney:'Disney+',foxtel:'Foxtel Now',stan:'Stan',paramount:'Paramount+',apple:'Apple TV+',binge:'BINGE'};
 var subscriptions={},subKey='living-room-subscriptions-v1',watchPane=null,providerReturnFocus=null;
 try {subscriptions=JSON.parse(localStorage.getItem(subKey)||'{}')||{};}catch(_){}
-function subscribed(id){return subscriptions[id]===true;}
+function subscribed(id){if(Object.prototype.hasOwnProperty.call(subscriptions,id))return subscriptions[id]===true;return (window.LIVING_ROOM_CONFIRMED_SUBS||{})[id]===true;}
 function toggleSubscription(id){
  subscriptions[id]=!subscribed(id);
  try {localStorage.setItem(subKey,JSON.stringify(subscriptions));return true;}catch(_){return false;}
@@ -307,7 +328,7 @@ window.addEventListener('popstate',function(e){
 function details(x){
  var t=x.t,k=key(t.title), current=flags[k]||'';
  var newFlag=function(value,msg){return function(){flags[k]=value;if(value==='watched')rememberWatched(t.title);var ok=save();close();stat.textContent=ok?msg:'Updated for this session only.';};};
- show(t.title,kind(t),t.copy+(x.best?'\n\nSuggested because you watched '+x.best+'.':''),[
+ show(t.title,kind(t),t.copy+(x.best?(x.played?'\n\nSimilar to '+x.best+' ('+x.source.toLowerCase()+').':'\n\nSimilar to '+x.best+', which you marked watched.'):''),[
   {label:'Mark watched',run:newFlag('watched','Added to Watched.')},
   {label:current==='saved'?'Remove from watchlist':'Save to watchlist',run:newFlag(current==='saved'?'':'saved',current==='saved'?'Removed from your watchlist.':'Saved to your watchlist.')},
   {label:'Not for me',run:newFlag('hidden','Hidden from recommendations.')}
@@ -421,6 +442,7 @@ function homeShortcut(row,id,title,run){
   icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+shortcutIcons[id]+'</svg>';
  }
  b.appendChild(icon);b.appendChild(el('span','shortcut-label',title));
+ if(subscribed(id))b.appendChild(el('span','subscription-badge','Subscribed'));
  b.onclick=function(){b.focus();run();};row.appendChild(b);return b;
 }
 function render(next,focus){
@@ -430,10 +452,10 @@ function render(next,focus){
  });
  var picks=rank(), watched=history(), saved=catalogue('all','').filter(function(x){return flags[key(x.t.title)]==='saved';});
  if(view==='home'){
-   var upper=section('upper visual-hero visual-bento',surface), best=picks[0];
+   var suggestions=homePicks(picks), upper=section('upper visual-hero visual-bento',surface), best=suggestions[0];
    var f=tile(upper,'featured','featured',best?kind(best.t):'',best?best.t.title:'What’s next?','',function(){if(best){details(best);}else navigate('saved',true);});
    f.appendChild(el('span','puck',best?'View title  ›':'Watchlist  ›'));
-   var featuredPicks=picks.slice(1,5);
+   var featuredPicks=suggestions.slice(1,5);
    if(featuredPicks.length){
     var companions=section('visual-support',upper);
     featuredPicks.slice(0,2).forEach(function(x){tile(companions,'pick-'+x.i,'panel bento-side',kind(x.t),x.t.title,'',function(){details(x);});});

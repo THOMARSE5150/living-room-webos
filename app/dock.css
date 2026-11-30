@@ -231,3 +231,6 @@ main>#status{position:fixed;z-index:7;top:1vh;right:5vw;max-width:52vw;text-alig
 .visual-bento .bento-side h2,.bento-shelf h2{width:auto;max-width:76%;font-size:4.1vh}
 #surface>.bento-shelf{flex:1.06;min-height:0;margin-top:1.65vh}
 .bento-shelf .tile{padding-left:2vw}
+
+.visual-launch .shortcut .subscription-badge{color:#12533e;background:#d5f6e7;border-radius:99px;margin-top:.55vh;padding:.32vh .72vw;font-size:1.34vh;line-height:1.13}
+[data-theme=dark] .visual-launch .shortcut .subscription-badge{color:#d7ffed;background:#234d49}

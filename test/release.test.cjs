@@ -41,7 +41,7 @@ test('every broadcaster names its own Hubbl step and makes only an HDMI request'
 });
 test('subscription state never turns a purchase into an included title',()=>{
  const saved={};
- const ctx={localStorage:{getItem:k=>saved[k],setItem:(k,v)=>{saved[k]=v;}}};
+ const ctx={window:{},localStorage:{getItem:k=>saved[k],setItem:(k,v)=>{saved[k]=v;}}};
  const code=src.slice(src.indexOf('var providerNames='),src.indexOf('function watchButton'));
  vm.createContext(ctx);vm.runInContext(code,ctx);
  assert.equal(ctx.subscribed('prime'),false);
@@ -76,7 +76,7 @@ test('catalogue shows watched and hidden titles independently of recommendations
 test('Bento ranks similar titles from recent viewing, not saved titles',()=>{
  const now=Date.now(),key=x=>x.toLowerCase();
  const titles=['Recent','Older','Saved','Related to recent','Related to older','Related to saved'].map((title,i)=>({title,tags:[['space','crime','comedy'][i%3]]}));
- const ctx={localStorage:{getItem:()=>null},history:()=>[{title:'Recent',date:new Date(now-86400000).toISOString()},{title:'Older',date:new Date(now-180*86400000).toISOString()}],titles,seed:[],flags:{saved:'saved'},key};
+ const ctx={localStorage:{getItem:()=>JSON.stringify({recent:now-86400000,older:now-50*86400000})},history:()=>[{title:'Recent'},{title:'Older'}],titles,seed:[],flags:{saved:'saved'},key};
  vm.createContext(ctx);
  vm.runInContext(src.slice(src.indexOf('var watchedDates='),src.indexOf('var browseQueries=')),ctx);
  const result=Array.from(ctx.rank(),x=>[x.t.title,x.score]);
