@@ -180,33 +180,35 @@ var freeChannels=[
  ['sbs','SBS On Demand','SBS channels and catch-up'],
  ['seven','7plus','Seven channels and catch-up'],
  ['nine','9Now','Nine channels and catch-up'],
- ['ten','10','10 channels and catch-up']
+ ['ten','10 Play','10 channels and catch-up']
 ];
 var hubblInput=null;
 try{var savedInput=localStorage.getItem('living-room-hubbl-hdmi');if(/^[1-4]$/.test(savedInput||''))hubblInput=savedInput;}catch(_){}
-function switchHubbl(){
+function switchHubbl(broadcaster){
  var api=window.webOSDev;
- if(!hubblInput){configureHubbl();return;}
+ if(!hubblInput){configureHubbl(broadcaster);return;}
  if(!window.PalmSystem||!api||!api.APP){(detailOpen?$('watch-note'):stat).textContent='HDMI '+hubblInput+' selected. Switching inputs works on the LG TV.';return;}
  var currentNote=detailOpen?$('watch-note'):stat, completed=false;
  currentNote.textContent='Switching to Hubbl on HDMI '+hubblInput+'…';
  function fail(){if(completed)return;completed=true;currentNote.textContent='Use Inputs on your LG remote and choose the HDMI for Hubbl.';}
  window.setTimeout(fail,4000);
- try{api.launch({id:'com.webos.app.hdmi'+hubblInput,params:{},onSuccess:function(){completed=true;currentNote.textContent='On Hubbl, open TV Guide for live TV, or Apps for catch-up.';},onFailure:fail});}
+ try{api.launch({id:'com.webos.app.hdmi'+hubblInput,params:{},onSuccess:function(){completed=true;currentNote.textContent=broadcaster?'On Hubbl, press Home and choose '+broadcaster+' under Apps & Inputs.':'On Hubbl, open TV Guide for live TV, or Apps & Inputs for catch-up.';},onFailure:fail});}
  catch(_){fail();}
 }
 function rememberInput(n){hubblInput=n;try{localStorage.setItem('living-room-hubbl-hdmi',n);}catch(_){}}
-function configureHubbl(){
+function configureHubbl(broadcaster){
  if(detailOpen){restore();}
  show('Hubbl input','One-time setup','Which HDMI port is the Hubbl box plugged into? Check the label on the back of the TV or open Inputs on the LG remote. Pick only the matching port.', ['1','2','3','4'].map(function(n){
-  return {label:'HDMI '+n,run:function(){rememberInput(n);switchHubbl();}};
+  return {label:'HDMI '+n,run:function(){rememberInput(n);switchHubbl(broadcaster);}};
  }));
 }
 function hubblGuide(broadcaster){
  var name=broadcaster?broadcaster[1]:'Hubbl TV Guide';
- var body=broadcaster?'On Hubbl, choose '+name+' from Apps for catch-up. For live channels, open TV Guide and choose its channel.':'On Hubbl, choose TV Guide for live channels or Apps for catch-up. It streams over the internet, no aerial needed.';
- var actions=[{label:hubblInput?'Switch to Hubbl':'Set Hubbl HDMI',run:switchHubbl,primary:true}];
- if(hubblInput)actions.push({label:'Change HDMI',run:configureHubbl});
+ var body=broadcaster
+  ?'Switching to Hubbl may show the last app you used. To open '+name+', press Home on the Hubbl remote, then choose '+name+' under Apps & Inputs.'
+  :'Switch to Hubbl, then open TV Guide for live channels. No aerial needed.';
+ var actions=[{label:hubblInput?'Switch HDMI to Hubbl':'Set Hubbl HDMI',run:function(){switchHubbl(broadcaster?name:null);},primary:true}];
+ if(hubblInput)actions.push({label:'Change HDMI',run:function(){configureHubbl(broadcaster?name:null);}});
  show(name,'Free TV',body,actions,null,false);
 }
 var sources=[
@@ -256,8 +258,8 @@ function render(next,focus){
    freeHead.appendChild(el('h2','','Free TV'));
    freeHead.appendChild(el('p','','Live and catch-up over the internet. No aerial needed.'));
    var freeGrid=section('list',free);
-   tile(freeGrid,'guide','','Live channels','Hubbl TV Guide','All five broadcasters in one guide',function(){if(hubblInput)switchHubbl();else hubblGuide();});
-   freeChannels.forEach(function(c){tile(freeGrid,c[0],'','Via Hubbl',c[1],c[2],function(){hubblGuide(c);});});
+   tile(freeGrid,'guide','','Live channels','Hubbl TV Guide','How to find live channels',function(){hubblGuide();});
+   freeChannels.forEach(function(c){tile(freeGrid,c[0],'','Via Hubbl',c[1],'How to open on Hubbl',function(){hubblGuide(c);});});
  } else if(view==='apps'){
    var apps=section('catalog',surface), appHead=section('heading',apps);
    appHead.appendChild(el('h2','','TV & streaming apps'));

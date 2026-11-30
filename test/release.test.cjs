@@ -12,3 +12,27 @@ test('Australian broadcasters and intentional HDMI mapping are present',()=>{
  assert.match(src,/com\.webos\.app\.hdmi/);
  assert.doesNotMatch(src,/192\.168\.|From our chat|\.command|amzn1\.dv\.gti/);
 });
+test('every broadcaster names its own Hubbl step and makes only an HDMI request',()=>{
+ const calls=[], note={}, dialogs=[];
+ const ctx={localStorage:{getItem:()=>null,setItem(){}},window:{PalmSystem:{},setTimeout(){},webOSDev:{APP:{},launch(opts){calls.push(opts.id);opts.onSuccess();}}},stat:{}, detailOpen:true,$:()=>note,restore(){},show(...args){dialogs.push(args);}};
+ vm.createContext(ctx);
+ vm.runInContext(src.slice(src.indexOf('var freeChannels='),src.indexOf('var sources=')),ctx);
+ const names=['ABC iview','SBS On Demand','7plus','9Now','10 Play'];
+ assert.deepEqual(Array.from(ctx.freeChannels,x=>x[1]),names);
+ ctx.freeChannels.forEach((entry,i)=>{
+  ctx.hubblGuide(entry);
+  const [title,,copy,actions]=dialogs.pop();
+  assert.equal(title,names[i]);
+  assert.ok(copy.includes('choose '+names[i]+' under Apps & Inputs'));
+  if(i===0){
+   assert.equal(actions[0].label,'Set Hubbl HDMI');
+   actions[0].run();
+   dialogs.pop()[3].find(x=>x.label==='HDMI 3').run();
+  } else {
+   assert.equal(actions[0].label,'Switch HDMI to Hubbl');
+   actions[0].run();
+  }
+  assert.equal(note.textContent,'On Hubbl, press Home and choose '+names[i]+' under Apps & Inputs.');
+ });
+ assert.deepEqual(calls,Array(5).fill('com.webos.app.hdmi3'));
+});
